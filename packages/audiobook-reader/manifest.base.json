@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ouba Full-Cast Audiobook Reader",
-  "short_name": "Ouba Audiobook",
+  "short_name": "Ouba Audio",
   "version": "1.0.0",
   "description": "Turn any AO3 fic, Wattpad chapter, Royal Road story, or web article into a free multi-voice audiobook in your browser side panel.",
   "homepage_url": "https://www.ouba.art/tools/story-to-audiobook",

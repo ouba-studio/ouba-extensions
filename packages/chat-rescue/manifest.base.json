@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ouba Chat Rescue & Export Viewer",
-  "short_name": "Ouba Chat Rescue",
+  "short_name": "Ouba Rescue",
   "version": "2.0.0",
   "description": "Rescue Character.AI, PolyBuzz, Talkie, Chai, Janitor AI & SpicyChat tabs locally. Export Markdown, Tavern V2 cards, or audio.",
   "homepage_url": "https://www.ouba.art/tools/ai-chat-importer",
