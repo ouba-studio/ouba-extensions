@@ -1,0 +1,25 @@
+{
+  "name": "@ouba-studio/ouba-extensions",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Free, browser-local extensions and userscripts for Ouba Labs (AO3 Full-Cast Audiobook Userscript, AI Chat Rescue MV3, Side-Panel Audiobook Reader).",
+  "license": "MIT",
+  "homepage": "https://www.ouba.art/labs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ouba-studio/ouba-extensions.git"
+  },
+  "scripts": {
+    "sync": "node scripts/sync-from-ouba.mjs",
+    "icons": "node scripts/generate-icons.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --import tsx --test tests/extensions.test.ts",
+    "verify": "npm run build && npm run test"
+  },
+  "devDependencies": {
+    "@zip.js/zip.js": "^2.29.0",
+    "esbuild": "^0.25.2",
+    "tsx": "^4.20.6"
+  }
+}

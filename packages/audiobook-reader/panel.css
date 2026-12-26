@@ -1,0 +1,260 @@
+:root {
+  color-scheme: dark;
+  --bg: #0d0d1a;
+  --card: #151427;
+  --line: rgba(255, 255, 255, 0.1);
+  --ink: #f6f2f5;
+  --muted: #a69fae;
+  --accent: #e8b4c8;
+  --accent-deep: #d685a4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 13px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 12px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-ouba {
+  color: var(--accent);
+}
+
+.brand-labs {
+  color: #ffffff;
+}
+
+.deck {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.book-title {
+  margin: 0;
+  font: 600 17px/1.28 Georgia, serif;
+  color: #ffffff;
+}
+
+.meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.pace-wrap {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pace-wrap select {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 11.5px;
+}
+
+.cast-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.pill[data-role="character"] {
+  border-color: rgba(232, 180, 200, 0.35);
+  color: var(--accent);
+}
+
+.hidden {
+  display: none;
+}
+
+.status {
+  margin: 0;
+  min-height: 15px;
+  font-size: 11.5px;
+  color: var(--accent);
+}
+
+.script-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.line-btn {
+  width: 100%;
+  text-align: start;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-radius: 8px;
+}
+
+.line-btn:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.line-btn[data-active="true"] {
+  background: rgba(232, 180, 200, 0.12);
+}
+
+.line-who {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.line-btn[data-role="character"] .line-who {
+  color: var(--accent);
+}
+
+.line-text {
+  font: 400 13.5px/1.55 Georgia, serif;
+  color: #efeaf0;
+}
+
+.btn {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: 600 12.5px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.btn-full {
+  width: 100%;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn-pearl {
+  background: linear-gradient(135deg, #f3cddb 0%, var(--accent) 55%, var(--accent-deep) 100%);
+  color: #120d17;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid rgba(232, 180, 200, 0.45);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.foot {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.foot-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.foot-links a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.foot-links a:hover {
+  color: var(--accent);
+}

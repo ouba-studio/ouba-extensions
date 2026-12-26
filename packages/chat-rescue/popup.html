@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ouba Chat Rescue</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="top">
+        <div class="brand">
+          <span class="brand-ouba">Ouba</span>
+          <span class="brand-labs">Labs</span>
+        </div>
+        <span class="badge">100% Local</span>
+      </header>
+
+      <section class="card" id="scan-card">
+        <p class="eyebrow" id="site-label">Current tab</p>
+        <h1 class="title" id="tab-title">Ready to rescue this tab</h1>
+        <p class="meta" id="tab-meta">
+          Works locally past logins on Character.AI, PolyBuzz, Talkie, Chai, Janitor AI &amp; SpicyChat.
+        </p>
+        <button id="btn-scan" type="button" class="btn btn-pearl">
+          Scan open tab
+        </button>
+      </section>
+
+      <section class="actions hidden" id="actions-panel">
+        <button id="btn-importer" type="button" class="btn btn-pearl">
+          Open in AI Chat Importer
+        </button>
+        <button id="btn-audiobook" type="button" class="btn btn-outline">
+          Listen as Full-Cast Audiobook
+        </button>
+        <div class="row">
+          <button id="btn-dl-md" type="button" class="btn btn-ghost">Save .md</button>
+          <button id="btn-dl-card" type="button" class="btn btn-ghost">Tavern V2 .json</button>
+        </div>
+      </section>
+
+      <p class="status" id="status-msg" role="status"></p>
+
+      <footer class="foot">
+        <a href="https://www.ouba.art/tools/chat-export-viewer" target="_blank" rel="noopener noreferrer">
+          Offline Viewer
+        </a>
+        <span>·</span>
+        <a href="https://www.ouba.art/labs" target="_blank" rel="noopener noreferrer">
+          Ouba Labs
+        </a>
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

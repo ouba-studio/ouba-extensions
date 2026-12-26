@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Ouba Full-Cast Audiobook Reader",
+  "short_name": "Ouba Audiobook",
+  "version": "1.0.0",
+  "description": "Turn any AO3 fic, Wattpad chapter, Royal Road story, or web article into a free multi-voice audiobook in your browser side panel.",
+  "homepage_url": "https://www.ouba.art/tools/story-to-audiobook",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Open Ouba Audiobook Reader",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://ouba.art/tools/*",
+        "https://ouba.art/*/tools/*",
+        "https://www.ouba.art/tools/*",
+        "https://www.ouba.art/*/tools/*"
+      ],
+      "js": ["ouba-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
