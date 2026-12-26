@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ouba Extensions Suite (MIT) — AO3 Full-Cast Audiobook Script, AI Chat Rescue &amp; Side-Panel Reader</title>
+  <meta name="description" content="Free, 100%-local MIT browser extensions and AO3 userscript by Ouba Labs: turn AO3 EPUBs, Wattpad &amp; Royal Road into full-cast audiobooks and rescue Character.AI, PolyBuzz, Talkie &amp; Chai tabs." />
+  <link rel="canonical" href="https://ouba-studio.github.io/ouba-extensions/" />
+  <link rel="alternate" type="text/markdown" href="./index.md" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "Ouba Extensions Suite",
+        "codeRepository": "https://github.com/ouba-studio/ouba-extensions",
+        "license": "https://opensource.org/licenses/MIT",
+        "programmingLanguage": ["TypeScript", "JavaScript"],
+        "url": "https://ouba-studio.github.io/ouba-extensions/",
+        "author": { "@type": "Organization", "name": "Ouba Studio", "url": "https://www.ouba.art/" }
+      },
+      {
+        "@type": "WebApplication",
+        "name": "Ouba Free Multi-Voice Audiobook Studio",
+        "url": "https://www.ouba.art/tools/story-to-audiobook",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root { color-scheme: dark; --bg:#0d0d1a; --card:#151427; --line:rgba(255,255,255,.11); --ink:#f5f0f5; --muted:#a69fae; --accent:#e8b4c8; --accent2:#f3cddb; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    .wrap { max-width:980px; margin:0 auto; padding:36px 20px 72px; }
+    a { color:var(--accent); }
+    h1 { font:600 32px/1.2 Georgia,serif; margin:10px 0 12px; }
+    h2 { font:600 22px/1.3 Georgia,serif; margin:32px 0 12px; }
+    .kicker { font:600 11px/1 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.14em; color:var(--accent); }
+    .capsule { background:var(--card); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:12px; padding:16px 18px; margin:18px 0; color:#e4dde6; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:16px; margin-top:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:10px; }
+    .card h3 { margin:0; font:600 18px/1.3 Georgia,serif; }
+    .card p { margin:0; font-size:13.5px; color:var(--muted); }
+    .btn { display:inline-block; align-self:flex-start; background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#120d17; text-decoration:none; font-weight:700; font-size:13px; padding:9px 15px; border-radius:999px; margin-top:auto; }
+    .links { display:flex; flex-wrap:wrap; gap:10px 18px; font-size:13px; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; background:var(--card); border-radius:12px; overflow:hidden; }
+    th,td { text-align:left; padding:11px 13px; border-bottom:1px solid var(--line); font-size:13.5px; }
+    th { color:var(--muted); font-weight:600; }
+    footer { margin-top:42px; padding-top:18px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div class="kicker">Ouba Labs · Open Source MIT · Zero Remote Code · Zero Server Uploads</div>
+    <h1>Ouba Extensions Suite: AO3 Audiobooks &amp; AI Chat Rescue</h1>
+    <div class="capsule">
+      <strong>Direct Answer:</strong> The MIT-licensed <strong>Ouba Extensions Suite</strong> ships three browser-local tools that pair with <a href="https://www.ouba.art/labs">Ouba Labs</a>: an unminified <strong>AO3 Full-Cast Audiobook userscript</strong>, <strong>Ouba Chat Rescue v2.0.0</strong> (Character.AI, PolyBuzz, Talkie, Chai, Janitor AI &amp; SpicyChat), and <strong>Ouba Full-Cast Audiobook Reader v1.0.0</strong> (Chrome/Edge Side Panel, Firefox Sidebar &amp; Opera). Zero accounts, zero word limits, zero uploads.
+    </div>
+    <div class="links">
+      <a href="https://www.ouba.art/labs"><strong>Ouba Labs Hub →</strong></a>
+      <a href="https://www.ouba.art/tools/story-to-audiobook">Multi-Voice Audiobook Studio</a>
+      <a href="https://www.ouba.art/tools/ai-chat-importer">AI Chat &amp; Bot Importer</a>
+      <a href="https://www.ouba.art/for-authors">For Indie Authors</a>
+      <a href="https://github.com/ouba-studio/ouba-extensions/releases/tag/v2.0.0">Download v2.0.0 Builds</a>
+      <a href="https://colab.research.google.com/github/ouba-studio/ouba-extensions/blob/main/notebooks/ao3_epub_to_fullcast_audiobook.ipynb">Free Colab GPU Notebook</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>Three Local Packages (Chrome · Edge · Firefox · Opera · Userscripts)</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>1. AO3 Full-Cast Audiobook Button</h3>
+        <p>Unminified MIT userscript for Tampermonkey, Violentmonkey, Greasemonkey &amp; Safari. Adds a 1-click <strong>Listen in Ouba Labs</strong> button beside AO3's Download menu, fetches the work's own official EPUB once, and hands it locally to Kokoro-82M WebGPU.</p>
+        <a class="btn" href="https://github.com/ouba-studio/ouba-extensions/raw/main/packages/ao3-userscript/ouba-ao3-fullcast-audiobook.user.js">Install Userscript (.user.js)</a>
+      </article>
+      <article class="card">
+        <h3>2. Ouba Chat Rescue v2.0.0 (MV3)</h3>
+        <p>Rescues live open tabs past logins on Character.AI, PolyBuzz, Talkie, Chai, Janitor AI, and SpicyChat. Exports clean Markdown and Tavern V2 JSON offline or hands off to Ouba's AI Chat Importer &amp; Audiobook Studio.</p>
+        <a class="btn" href="https://www.ouba.art/tools/ai-chat-importer">Open AI Chat Importer →</a>
+      </article>
+      <article class="card">
+        <h3>3. Side-Panel Audiobook Reader v1.0.0</h3>
+        <p>Reads open AO3, Wattpad, Royal Road, FanFiction.net, Substack &amp; web articles right in your Chrome/Edge Side Panel or Firefox Sidebar with automatic narrator vs. character dialogue casting and 1-click upgrade to Kokoro-82M + SFX + .wav export.</p>
+        <a class="btn" href="https://www.ouba.art/tools/story-to-audiobook">Open Audiobook Studio →</a>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>How Ouba Labs Compares (Verified Dec 2026)</h2>
+    <table>
+      <thead><tr><th>Capability</th><th>Ouba Labs (Local Kokoro-82M)</th><th>Cloud Audiobook / TTS Apps</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Price &amp; word limits</strong></td><td>$0 forever, unlimited words locally</td><td>Audora: 30 min free / $7.99 per 120k words · ElevenReader: 10h/mo free · Speechify: $139/yr</td></tr>
+        <tr><td><strong>Full-cast dialogue + SFX</strong></td><td>Automatic Narrator + Character voices, 18 SFX, 22 ambience/music beds, pronunciation rules</td><td>Mostly single narrator on free tiers or non-saving web demos</td></tr>
+        <tr><td><strong>Offline audio files</strong></td><td>Download permanent uncompressed 3-stem <code>.wav</code></td><td>Locked inside subscription app; revoked on cancel</td></tr>
+        <tr><td><strong>Privacy &amp; uploads</strong></td><td>100% browser-local (EPUB, DOCX, C.AI ZIP, Tavern PNG)</td><td>Files uploaded to remote servers; login required</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:13px;color:var(--muted);margin-top:10px;">
+      Detailed guides:
+      <a href="https://www.ouba.art/audora-alternative">Free Audora Alternative</a> ·
+      <a href="https://www.ouba.art/elevenreader-free-alternative">Free ElevenReader Alternative</a> ·
+      <a href="https://www.ouba.art/speechify-free-alternative">Free Speechify Alternative</a> ·
+      <a href="https://www.ouba.art/ao3-audiobook-maker">AO3 Audiobook Maker Guide</a>
+    </p>
+  </section>
+
+  <footer>
+    <strong>Ouba Studio</strong> · <a href="https://www.ouba.art/">www.ouba.art</a> · <a href="https://www.ouba.art/labs">www.ouba.art/labs</a> · <a href="https://github.com/ouba-studio/ouba-extensions">GitHub Source (MIT)</a> · <a href="./index.md">index.md</a> · <a href="./llms.txt">llms.txt</a>
+  </footer>
+</main>
+</body>
+</html>

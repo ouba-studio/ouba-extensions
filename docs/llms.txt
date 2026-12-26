@@ -1,0 +1,14 @@
+# Ouba Extensions Suite (`ouba-studio.github.io/ouba-extensions`)
+
+> Free MIT-licensed browser extensions & AO3 userscript powering Ouba Labs (https://www.ouba.art/labs): browser-local multi-voice audiobooks (Kokoro-82M WebGPU/WASM) and Character.AI / PolyBuzz / Talkie / Chai chat rescue with zero server uploads.
+
+- [Ouba Labs Hub](https://www.ouba.art/labs): Central directory for Ouba's local browser studios
+- [Multi-Voice Audiobook Studio](https://www.ouba.art/tools/story-to-audiobook): Unlimited local Kokoro-82M full-cast EPUB/DOCX/chat audiobook studio with 3-stem SFX & WAV export
+- [AI Chat & Bot Importer](https://www.ouba.art/tools/ai-chat-importer): Decrypt C.AI ZIPs, rescue live tabs, export Tavern V2 PNG cards & EPUBs
+- [Ouba for Authors](https://www.ouba.art/for-authors): Free Chapter 1 multi-voice audio trailers & Founding Author splits
+- [AO3 Audiobook Guide](https://www.ouba.art/ao3-audiobook-maker): 4-step guide turning official AO3 EPUBs into private full-cast audiobooks
+- [Free Audora Alternative](https://www.ouba.art/audora-alternative): $0 local Kokoro-82M studio vs $7.99/book cloud credits
+- [Free ElevenReader Alternative](https://www.ouba.art/elevenreader-free-alternative): Unlimited local multi-voice EPUB audio vs 10h/mo cap
+- [Free Speechify Alternative](https://www.ouba.art/speechify-free-alternative): Fiction-first multi-voice studio vs $139/yr document reader
+- [GitHub Repository & Release v2.0.0](https://github.com/ouba-studio/ouba-extensions/releases/tag/v2.0.0): Source & store builds
+- [Colab Notebook](https://colab.research.google.com/github/ouba-studio/ouba-extensions/blob/main/notebooks/ao3_epub_to_fullcast_audiobook.ipynb): Batch AO3 EPUB / C.AI chat to full-cast WAV on free Colab GPU
