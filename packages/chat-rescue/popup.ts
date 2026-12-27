@@ -16,8 +16,8 @@ declare const chrome: {
   scripting: {
     executeScript: <T>(opts: {
       target: { tabId: number };
-      func: (args?: { maxChars?: number }) => T;
-      args?: Array<{ maxChars?: number }>;
+      func: (args?: { maxChars?: number; clipMode?: "head" | "tail" }) => T;
+      args?: Array<{ maxChars?: number; clipMode?: "head" | "tail" }>;
     }) => Promise<Array<{ result?: T }>>;
   };
   runtime: {
@@ -78,7 +78,7 @@ async function scanActiveTab() {
     const results = await chrome.scripting.executeScript({
       target: { tabId: active.id },
       func: extractActivePageInDom,
-      args: [{ maxChars: 450_000 }],
+      args: [{ maxChars: 450_000, clipMode: "tail" }],
     });
 
     const data = results?.[0]?.result;
@@ -88,15 +88,19 @@ async function scanActiveTab() {
     }
 
     extracted = data;
-    const parsed = parseExportText(data.rawText, `${data.title}.txt`);
-    const turnCount = parsed.conversations[0]?.messages.length ?? 0;
+    const parsed = parseExportText(data.rawText);
+    const firstConv = parsed.conversations[0];
+    const unitCount = data.chapters?.length
+      ? `${data.chapters.length} chapter${data.chapters.length === 1 ? "" : "s"}`
+      : firstConv
+        ? `${firstConv.messages.length} ${firstConv.isProse ? "paragraphs" : "turns"}`
+        : "";
 
     siteLabel.textContent = data.hostname;
     tabTitle.textContent = data.title;
-    tabMeta.textContent =
-      turnCount > 0
-        ? `${turnCount} detected turns · ${data.wordCount.toLocaleString()} words · ready locally`
-        : `${data.wordCount.toLocaleString()} words captured locally`;
+    tabMeta.textContent = unitCount
+      ? `${unitCount} · ${data.wordCount.toLocaleString()} words · ready locally`
+      : `${data.wordCount.toLocaleString()} words captured locally`;
 
     actionsPanel.classList.remove("hidden");
     btnScan.textContent = "Rescan tab";
@@ -123,6 +127,10 @@ async function handoffToOuba(targetPath: "/tools/ai-chat-importer" | "/tools/sto
       sourcePlatform: extracted.hostname,
       title: extracted.title,
       rawText: extracted.rawText,
+      ...(extracted.characterCard ? { characterCard: extracted.characterCard } : {}),
+      ...(extracted.chapters && extracted.chapters.length > 0
+        ? { chapters: extracted.chapters }
+        : {}),
       createdAt: Date.now(),
     },
   });
@@ -140,10 +148,11 @@ btnAudiobook.addEventListener("click", () => void handoffToOuba("/tools/story-to
 
 btnDlMd.addEventListener("click", () => {
   if (!extracted) return;
-  const parsed = parseExportText(extracted.rawText, `${extracted.title}.txt`);
+  const parsed = parseExportText(extracted.rawText);
   const conv = parsed.conversations[0];
+  const card = extracted.characterCard ?? parsed.characterCard;
   const md = conv
-    ? conversationToMarkdown(conv, parsed.characterCard)
+    ? conversationToMarkdown(conv, card)
     : `# ${extracted.title}\n\n${extracted.rawText}`;
   downloadFile(`${safeSlug(extracted.title)}.md`, md, "text/markdown;charset=utf-8");
   setStatus("Saved clean Markdown backup offline.");
@@ -151,8 +160,9 @@ btnDlMd.addEventListener("click", () => {
 
 btnDlCard.addEventListener("click", () => {
   if (!extracted) return;
-  const parsed = parseExportText(extracted.rawText, `${extracted.title}.txt`);
+  const parsed = parseExportText(extracted.rawText);
   const card =
+    extracted.characterCard ??
     parsed.characterCard ??
     (parsed.conversations[0]
       ? synthesizeCharacterCard(parsed.conversations[0])

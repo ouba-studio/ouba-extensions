@@ -10,7 +10,10 @@ import {
   validateHandoffPayload,
 } from "../shared/synced/handoff-protocol";
 import { parseStoryToAudioScript, SAMPLE_AUDIOBOOK_STORY } from "../shared/synced/story-audiobook";
-import { parseExportText } from "../shared/synced/chat-export-parser";
+import {
+  buildOubaContinuationPrompt,
+  parseExportText,
+} from "../shared/synced/chat-export-parser";
 import { parseVoiceDesignPrompt, softLimitSample } from "../shared/synced/audio-dsp";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -58,10 +61,10 @@ test("Suite C AO3 userscript is unminified, valid GreasyFork/OpenUserJS metadata
 
 test("Suite A (ouba-chat-rescue) and Suite B (ouba-audiobook-reader) archives pass MV3, zero-remote-code, and store checks", async () => {
   const archives = [
-    { file: "ouba-chat-rescue-chrome-v2.0.0.zip", suite: "chat", browser: "chrome" },
-    { file: "ouba-chat-rescue-edge-v2.0.0.zip", suite: "chat", browser: "edge" },
-    { file: "ouba-chat-rescue-opera-v2.0.0.zip", suite: "chat", browser: "opera" },
-    { file: "ouba-chat-rescue-firefox-v2.0.0.xpi", suite: "chat", browser: "firefox" },
+    { file: "ouba-chat-rescue-chrome-v2.1.0.zip", suite: "chat", browser: "chrome" },
+    { file: "ouba-chat-rescue-edge-v2.1.0.zip", suite: "chat", browser: "edge" },
+    { file: "ouba-chat-rescue-opera-v2.1.0.zip", suite: "chat", browser: "opera" },
+    { file: "ouba-chat-rescue-firefox-v2.1.0.xpi", suite: "chat", browser: "firefox" },
     { file: "ouba-audiobook-reader-chrome-v1.0.0.zip", suite: "audio", browser: "chrome" },
     { file: "ouba-audiobook-reader-edge-v1.0.0.zip", suite: "audio", browser: "edge" },
     { file: "ouba-audiobook-reader-opera-v1.0.0.zip", suite: "audio", browser: "opera" },
@@ -155,6 +158,18 @@ test("synced Ouba pure engines run cleanly inside standalone ouba-extensions", (
 
   const parsedChat = parseExportText("Kael: Don't move.\nYou: Make me.");
   assert.equal(parsedChat.conversations.length, 1);
+
+  const parsedProse = parseExportText(
+    "Title: The Salt Crown\nTags: Enemies to Lovers\n\nChapter 1\n\nRain battered the glass while Kaelen slid the sealed treaty across the table. CLIFFHANGER_EXT.",
+  );
+  assert.equal(parsedProse.format, "prose-story");
+  const contPrompt = buildOubaContinuationPrompt(
+    parsedProse.conversations[0],
+    parsedProse.characterCard,
+    "archiveofourown.org",
+  );
+  assert.ok(contPrompt.includes("CLIFFHANGER_EXT"));
+  assert.ok(contPrompt.length <= 12_000);
 
   assert.ok(softLimitSample(1.5) <= 1.0);
   const voice = parseVoiceDesignPrompt("Soft-spoken woman with a deep past");

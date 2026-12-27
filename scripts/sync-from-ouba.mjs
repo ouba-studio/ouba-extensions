@@ -19,7 +19,7 @@ const DEST_DIR = join(REPO_ROOT, "shared", "synced");
 
 const OUBA_ROOT =
   process.env.OUBA_REPO_PATH ||
-  resolve("C:/Users/andyk/.gemini/antigravity/worktrees/ouba/aeo_rescue_audio_tools");
+  resolve(REPO_ROOT, "..", "ouba");
 
 const ALLOWLIST = [
   { src: "lib/labs/handoff-protocol.ts", dest: "handoff-protocol.ts" },
@@ -51,7 +51,7 @@ for (const item of ALLOWLIST) {
     .replaceAll('from "@/lib/audio-dsp"', 'from "./audio-dsp"')
     .replaceAll(
       'import { QUICK_PRIVATE_MAX_CHARS } from "@/lib/create/quick-private";',
-      "const QUICK_PRIVATE_MAX_CHARS = 4000;",
+      "const QUICK_PRIVATE_MAX_CHARS = 12000;",
     )
     .replaceAll(
       'import type { LineDeliveryId } from "@/lib/audiobook-studio-extras";',

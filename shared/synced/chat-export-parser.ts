@@ -5,12 +5,13 @@
  * clicks "Continue this story in Ouba" to launch a private story from the summary.
  */
 
-const QUICK_PRIVATE_MAX_CHARS = 4000;
+const QUICK_PRIVATE_MAX_CHARS = 12000;
 
 export type ExportSourceFormat =
   | "character-ai-json"
   | "tavern-card-v2"
   | "backyard-byaf"
+  | "prose-story"
   | "pasted-chat"
   | "html-chat"
   | "unknown";
@@ -38,6 +39,8 @@ export interface ParsedConversation {
   characterName: string;
   messages: ParsedChatMessage[];
   updatedAt?: string;
+  /** True when the source is narrative story/fanfic prose rather than Speaker: turn chat logs. */
+  isProse?: boolean;
 }
 
 export interface ParsedExportResult {
@@ -514,9 +517,31 @@ export function parsePlainTextTranscript(rawText: string, fileName?: string): Pa
   const lines = text.split("\n");
   const messages: ParsedChatMessage[] = [];
   const linePattern = /^(?:\[([^\]]{3,32})\]\s*)?(?:\*\*|__)?([A-Za-z0-9 _.'-]{1,40})(?:\*\*|__)?\s*:\s*(.+)$/;
+  const NUMBER_WORDS =
+    "(?:\\d+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|first|second|third|fourth|fifth)";
+  // Never misread AO3/Wattpad metadata or chapter headers ("Chapter One: The Bell", "Summary: ...") as chat speakers.
+  const proseMetaLabelRe = new RegExp(
+    `^(?:https?|note|notes|author'?s?\\s+notes?|warning|warnings|archive\\s+warnings?|date|published|updated|exported|source|chapter(?:\\s+${NUMBER_WORDS})?|part(?:\\s+${NUMBER_WORDS})?|prologue|epilogue|interlude|act(?:\\s+${NUMBER_WORDS})?|scene(?:\\s+${NUMBER_WORDS})?|summary|fandom|fandoms|rating|category|categories|relationship|relationships|character|characters|additional\\s+tags|tags|language|words|chapters|collections|bookmarks|kudos|hits|title|author|by|status|genre|blurb)$`,
+    "i",
+  );
 
-  // Detect "Speaker on its own line" format produced by Character.AI / PolyBuzz / Talkie web copy-paste.
-  const colonSpeakerHits = lines.filter((l) => linePattern.test(l.trim())).length;
+  // Detect chat speaker lines ("Speaker: text" or repeated bare "Speaker\ntext") vs story prose.
+  const colonSpeakerCounts = new Map<string, number>();
+  let colonSpeakerHits = 0;
+  for (const l of lines) {
+    const m = l.trim().match(linePattern);
+    if (!m) continue;
+    const speaker = m[2].trim();
+    if (proseMetaLabelRe.test(speaker)) continue;
+    // Skip prose clauses before a colon like "Mara knew one thing: ..." (>3 words or lowercase start).
+    const words = speaker.split(/\s+/).filter(Boolean);
+    if (words.length > 3 || /^[a-z]/.test(speaker)) continue;
+    colonSpeakerHits += 1;
+    const key = speaker.toLowerCase();
+    colonSpeakerCounts.set(key, (colonSpeakerCounts.get(key) ?? 0) + 1);
+  }
+  const hasRepeatedColonSpeaker = [...colonSpeakerCounts.values()].some((count) => count >= 2);
+
   const bareLineCounts = new Map<string, number>();
   for (const l of lines) {
     const t = l.trim();
@@ -535,6 +560,18 @@ export function parsePlainTextTranscript(rawText: string, fileName?: string): Pa
       .map(([name]) => name.toLowerCase()),
   );
   const useBareSpeakerLines = colonSpeakerHits < 2 && repeatedBareSpeakers.size >= 2;
+
+  // Prose / fanfic path: route to parseProseStoryText unless lines clearly match chat format
+  // (repeated bare speakers, repeated colon speaker, >=25% speaker-prefixed lines, or short single-greeting paste).
+  const nonEmptyLines = lines.map((l) => l.trim()).filter(Boolean);
+  const looksLikeColonChat =
+    colonSpeakerHits >= 1 &&
+    (hasRepeatedColonSpeaker ||
+      colonSpeakerHits / Math.max(1, nonEmptyLines.length) >= 0.25 ||
+      nonEmptyLines.length <= 2);
+  if (!useBareSpeakerLines && !looksLikeColonChat && (text.length >= 120 || nonEmptyLines.length >= 2)) {
+    return parseProseStoryText(text, fileName);
+  }
 
   let current: ParsedChatMessage | null = null;
   for (const rawLine of lines) {
@@ -562,8 +599,7 @@ export function parsePlainTextTranscript(rawText: string, fileName?: string): Pa
     if (match) {
       const [, ts, speakerRaw, content] = match;
       const speaker = speakerRaw.trim();
-      // Guard against accidental URLs ("https: //") or prose labels ("Note:") unless it looks like dialogue.
-      if (!/^https?$/i.test(speaker) && !/^(note|warning|date|exported|source)$/i.test(speaker)) {
+      if (!proseMetaLabelRe.test(speaker)) {
         if (current) {
           current.text = current.text.trim();
           if (current.text) messages.push(current);
@@ -616,6 +652,212 @@ export function parsePlainTextTranscript(rawText: string, fileName?: string): Pa
             "Only one continuous block was detected. For multi-turn formatting, use 'Name: message' lines or upload a Character.AI JSON/ZIP export.",
           ]
         : [],
+  };
+}
+
+const CHAPTER_HEADING_RE =
+  /^(?:chapter|part|prologue|epilogue|interlude|act)(?:\s+(?:\d+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|first|second|third|fourth|fifth))?(?:\s*[:.\-—]\s*.*)?$/i;
+
+const AO3_PREFACE_BOILERPLATE_RE =
+  /posted originally on the archive of our own|archiveofourown\.org\/works\/\d+/i;
+const AO3_AFTERWORD_BOILERPLATE_RE =
+  /please drop by the archive and comment|comment to let the creator know if you enjoyed/i;
+
+function stripAo3ChapterNotes(text: string): string {
+  const withoutEndNotes = text.replace(/\n+(?:Chapter\s+)?End\s+Notes\b[\s\S]*$/i, "").trim();
+  return withoutEndNotes.length >= 40 ? withoutEndNotes : text.trim();
+}
+
+/** Parse AO3, Wattpad, or pasted story prose into clean chapter-ordered conversations without
+ *  mangling chapter headings into fake chat speakers or losing the ending cliffhanger. */
+export function parseProseStoryText(rawText: string, fileName?: string): ParsedExportResult {
+  const lines = rawText.replace(/\r\n?/g, "\n").split("\n");
+  let title = fileName ? fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() : "";
+  let author = "";
+  let fandom = "";
+  let summary = "";
+  const tags: string[] = [];
+
+  // Pull optional AO3 / Wattpad metadata lines from the top block before prose starts.
+  let bodyStartIdx = 0;
+  for (let i = 0; i < Math.min(lines.length, 20); i++) {
+    const t = lines[i].trim();
+    if (!t) {
+      bodyStartIdx = i + 1;
+      continue;
+    }
+    const meta = t.match(/^(title|author|by|fandom|fandoms|relationship|relationships|tags|additional tags|summary|blurb)\s*:\s*(.+)$/i);
+    if (!meta) break;
+    const key = meta[1].toLowerCase();
+    const val = meta[2].trim();
+    if (key === "title" && val) title = val;
+    else if ((key === "author" || key === "by") && val) author = val;
+    else if (key.startsWith("fandom") && val) fandom = val;
+    else if ((key === "summary" || key === "blurb") && val) summary = val;
+    else if (val) tags.push(...val.split(/[,;]/).map((s) => s.trim()).filter(Boolean));
+    bodyStartIdx = i + 1;
+  }
+
+  const bodyLines = lines.slice(bodyStartIdx);
+  const rawChapters: Array<{ title: string; paragraphs: string[] }> = [];
+  let activeTitle = "";
+  let activeParas: string[] = [];
+  let paraBuf: string[] = [];
+
+  const flushPara = () => {
+    const joined = paraBuf.join(" ").replace(/\s+/g, " ").trim();
+    if (joined) activeParas.push(joined);
+    paraBuf = [];
+  };
+  const flushChapter = () => {
+    flushPara();
+    if (activeParas.length > 0) {
+      rawChapters.push({
+        title: activeTitle || `Chapter ${rawChapters.length + 1}`,
+        paragraphs: activeParas,
+      });
+    }
+    activeTitle = "";
+    activeParas = [];
+  };
+
+  for (const rawLine of bodyLines) {
+    const t = rawLine.trim();
+    if (!t) {
+      flushPara();
+      continue;
+    }
+    if (t.length <= 90 && CHAPTER_HEADING_RE.test(t) && paraBuf.length === 0) {
+      if (activeParas.length > 0) flushChapter();
+      activeTitle = t;
+      continue;
+    }
+    paraBuf.push(t);
+  }
+  flushChapter();
+
+  if (!title) {
+    title =
+      (rawChapters[0]?.title && !/^Chapter 1$/i.test(rawChapters[0].title)
+        ? rawChapters[0].title
+        : rawChapters[0]?.paragraphs[0]?.slice(0, 64)) || "Imported Story";
+  }
+
+  const descriptionParts: string[] = [];
+  if (fandom) descriptionParts.push(`Fandom: ${fandom}`);
+  if (author) descriptionParts.push(`By ${author}`);
+  if (summary) descriptionParts.push(summary);
+
+  const conversations: ParsedConversation[] = rawChapters.map((ch, idx) => ({
+    id: `prose-${idx + 1}`,
+    title: rawChapters.length > 1 ? `${title} — ${ch.title}` : title,
+    characterName: title,
+    isProse: true,
+    messages: ch.paragraphs.map((p) => ({
+      sender: "Narrator",
+      role: "character" as const,
+      text: p,
+    })),
+  }));
+
+  const latest = rawChapters[rawChapters.length - 1];
+  const card: ParsedCharacterCard = {
+    name: title.slice(0, 80),
+    description: (descriptionParts.join(" · ") || latest?.paragraphs[0] || "").slice(0, 850),
+    ...(summary ? { scenario: summary.slice(0, 500) } : {}),
+    firstMessage: (latest?.paragraphs.slice(-2).join("\n\n") || "").slice(0, 600),
+    ...(tags.length > 0 ? { tags: [...new Set(tags)].slice(0, 12) } : {}),
+  };
+
+  return {
+    format: "prose-story",
+    sourceLabel: rawChapters.length > 1 ? `Story prose (${rawChapters.length} chapters)` : "Story / Fanfic prose",
+    ...(fileName ? { fileName } : {}),
+    characterCard: card,
+    conversations,
+    warnings: [],
+  };
+}
+
+/** Convert ordered chapters (from EPUB or extension handoff) into a clean ParsedExportResult. */
+export function chaptersToExportResult(input: {
+  title: string;
+  author?: string;
+  description?: string;
+  tags?: readonly string[];
+  sourceLabel?: string;
+  fileName?: string;
+  chapters: ReadonlyArray<{ title: string; text: string }>;
+}): ParsedExportResult {
+  const cleanTitle = input.title.trim() || "Imported Story";
+
+  // Extract optional AO3 summary from Preface boilerplate before dropping AO3 Preface/Afterword shells.
+  let extractedSummary = input.description?.trim() || "";
+  const nonBoilerplate = input.chapters.filter((ch) => {
+    if (AO3_PREFACE_BOILERPLATE_RE.test(ch.text)) {
+      if (!extractedSummary) {
+        const sm = ch.text.match(/\bSummary\b[:\s]*([\s\S]+?)(?:\n+(?:Notes|Chapter|Work Text)\b|$)/i);
+        if (sm?.[1]?.trim()) {
+          extractedSummary = sm[1].replace(/\s+/g, " ").trim().slice(0, 600);
+        }
+      }
+      return false;
+    }
+    if (AO3_AFTERWORD_BOILERPLATE_RE.test(ch.text)) {
+      return false;
+    }
+    return true;
+  });
+  const usableChapters = nonBoilerplate.length > 0 ? nonBoilerplate : input.chapters;
+
+  const conversations: ParsedConversation[] = usableChapters
+    .map((ch, idx): ParsedConversation | null => {
+      const cleanedBody = stripAo3ChapterNotes(ch.text);
+      const paragraphs = cleanedBody
+        .replace(/\r\n?/g, "\n")
+        .split(/\n{2,}/)
+        .map((p) => p.replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+      if (paragraphs.length === 0) return null;
+      return {
+        id: `chapter-${idx + 1}`,
+        title: usableChapters.length > 1 ? `${cleanTitle} — ${ch.title || `Chapter ${idx + 1}`}` : cleanTitle,
+        characterName: cleanTitle,
+        isProse: true,
+        messages: paragraphs.map((p) => ({
+          sender: "Narrator",
+          role: "character" as const,
+          text: p,
+        })),
+      };
+    })
+    .filter((c): c is ParsedConversation => c !== null);
+
+  const last = conversations[conversations.length - 1];
+  const tailSnippet = last ? last.messages.slice(-2).map((m) => m.text).join("\n\n") : "";
+  const firstSnippet = conversations[0]?.messages[0]?.text ?? "";
+  const descParts: string[] = [];
+  if (input.author) descParts.push(`By ${input.author}`);
+  if (extractedSummary) descParts.push(extractedSummary);
+  else if (firstSnippet) descParts.push(firstSnippet);
+  const cleanTags = (input.tags ?? [])
+    .map((t) => t.trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, 12);
+
+  return {
+    format: "prose-story",
+    sourceLabel: input.sourceLabel || `EPUB / Story (${conversations.length} chapter${conversations.length === 1 ? "" : "s"})`,
+    ...(input.fileName ? { fileName: input.fileName } : {}),
+    characterCard: {
+      name: cleanTitle.slice(0, 80),
+      description: descParts.join(" · ").slice(0, 850),
+      ...(extractedSummary ? { scenario: extractedSummary.slice(0, 500) } : {}),
+      firstMessage: tailSnippet.slice(0, 600),
+      ...(cleanTags.length > 0 ? { tags: [...new Set(cleanTags)] } : {}),
+    },
+    conversations,
+    warnings: [],
   };
 }
 
@@ -728,9 +970,18 @@ export function mergeParsedExports(
     warnings.push(...res.warnings);
   }
 
+  const allProse =
+    conversations.length > 0 && conversations.every((c) => Boolean(c.isProse));
+
   return {
-    format: conversations.length > 0 ? "character-ai-json" : characterCard ? "tavern-card-v2" : "unknown",
-    sourceLabel: archiveName ? `Archive: ${archiveName}` : "Combined chat export",
+    format: allProse
+      ? "prose-story"
+      : conversations.length > 0
+        ? "character-ai-json"
+        : characterCard
+          ? "tavern-card-v2"
+          : "unknown",
+    sourceLabel: archiveName ? `Archive: ${archiveName}` : allProse ? `Story prose (${conversations.length} chapters)` : "Combined chat export",
     ...(archiveName ? { fileName: archiveName } : {}),
     ...(characterCard ? { characterCard } : {}),
     conversations,
@@ -981,41 +1232,84 @@ export function encodeTavernCardPngBytes(
   return out;
 }
 
-/** Build a compact, vivid Ouba private-story continuation prompt (<= QUICK_PRIVATE_MAX_CHARS)
- * from an imported conversation and/or character card. */
+/** Build a tail-preserving Ouba continuation prompt (<= QUICK_PRIVATE_MAX_CHARS) from an
+ *  imported chat or prose chapter. Builds a bounded metadata header + footer first, then fills
+ *  the remaining budget backwards from the END so the cliffhanger / newest turn is never dropped. */
 export function buildOubaContinuationPrompt(
   conversation: ParsedConversation | null,
   characterCard?: ParsedCharacterCard,
   sourcePlatform?: string,
 ): string {
-  const parts: string[] = [];
-  const name = characterCard?.name || conversation?.characterName || "My character";
-  const fromHint = sourcePlatform ? ` (migrated from ${sourcePlatform})` : "";
-  parts.push(`Continue my private interactive story featuring ${name}${fromHint}.`);
+  const headerParts: string[] = [];
+  const name = (characterCard?.name || conversation?.characterName || "My story").trim().slice(0, 80);
+  const fromHint = sourcePlatform ? ` (migrated from ${sourcePlatform.trim().slice(0, 48)})` : "";
+  headerParts.push(`Continue my private interactive story featuring ${name}${fromHint}.`);
 
   if (characterCard?.description) {
-    parts.push(`Character profile: ${characterCard.description.slice(0, 850)}`);
+    headerParts.push(`Character profile: ${characterCard.description.slice(0, 900)}`);
   }
   if (characterCard?.personality) {
-    parts.push(`Personality & voice: ${characterCard.personality.slice(0, 350)}`);
+    headerParts.push(`Personality & voice: ${characterCard.personality.slice(0, 400)}`);
   }
   if (characterCard?.scenario) {
-    parts.push(`Setting & scenario: ${characterCard.scenario.slice(0, 450)}`);
+    headerParts.push(`Setting & scenario: ${characterCard.scenario.slice(0, 500)}`);
+  }
+  if (characterCard?.tags && characterCard.tags.length > 0) {
+    const cleanTags = characterCard.tags
+      .slice(0, 12)
+      .map((t) => t.trim().slice(0, 40))
+      .filter(Boolean);
+    if (cleanTags.length > 0) headerParts.push(`Tags: ${cleanTags.join(", ")}`);
   }
 
+  const footer =
+    "Keep the story private to me, maintain strong character voice and slow-burn memory.";
+  const header = headerParts.join("\n\n");
+  const isProse = Boolean(conversation?.isProse);
+  const sectionLead = isProse
+    ? "Pick up interactively right after this ending scene:\n"
+    : "Pick up cleanly right after these recent moments:\n";
+  const joiner = isProse ? "\n\n" : "\n";
+
+  // Reserve exact character budget for header, footer, separators, and section lead so the
+  // finished string fits QUICK_PRIVATE_MAX_CHARS cleanly without slicing the ending.
+  const overhead = header.length + footer.length + sectionLead.length + 8;
+  const bodyBudget = Math.max(400, QUICK_PRIVATE_MAX_CHARS - overhead);
+
+  let middleSection = "";
   if (conversation && conversation.messages.length > 0) {
-    // Keep up to the last 12 turns so the story picks up cleanly with continuity.
-    const tail = conversation.messages.slice(-12);
-    const snippet = tail
-      .map((m) => `${m.sender}: ${m.text.replace(/\s+/g, " ").slice(0, 220)}`)
-      .join("\n");
-    parts.push(`Pick up cleanly right after these recent moments:\n${snippet}`);
+    const blocks = isProse
+      ? conversation.messages
+          .flatMap((m) => m.text.replace(/\r\n?/g, "\n").split(/\n{2,}/))
+          .map((p) => p.replace(/\s+/g, " ").trim())
+          .filter(Boolean)
+      : conversation.messages.slice(-16).map((m) => {
+          const cleanText = m.text.replace(/\s+/g, " ").trim();
+          return `${m.sender}: ${cleanText}`;
+        });
+
+    const picked: string[] = [];
+    let used = 0;
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      const block = blocks[i];
+      const addLen = block.length + (picked.length > 0 ? joiner.length : 0);
+      if (used + addLen <= bodyBudget) {
+        picked.push(block);
+        used += addLen;
+      } else if (picked.length === 0) {
+        picked.push(block.slice(-bodyBudget).trim());
+        break;
+      } else {
+        break;
+      }
+    }
+    picked.reverse();
+    middleSection = `${sectionLead}${picked.join(joiner)}`;
   } else if (characterCard?.firstMessage) {
-    parts.push(`Opening voice / hook: ${characterCard.firstMessage.slice(0, 500)}`);
+    middleSection = `Opening voice / hook: ${characterCard.firstMessage.slice(0, Math.min(1200, bodyBudget))}`;
   }
 
-  parts.push("Keep the story private to me, maintain strong character voice and slow-burn memory.");
-  return parts.join("\n\n").slice(0, QUICK_PRIVATE_MAX_CHARS).trim();
+  return [header, middleSection, footer].filter(Boolean).join("\n\n").trim();
 }
 
 export const SAMPLE_EXPORT_TRANSCRIPT = `Julian Vance: You stayed after the auction gavel fell. Everyone else cleared the ballroom twenty minutes ago.
