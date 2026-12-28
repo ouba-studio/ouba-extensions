@@ -77,17 +77,20 @@ async function bundleEntry(entryPoint, outfile) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Suite C — AO3 Full-Cast Audiobook Userscript (unminified MIT)
+// 1. Suite C — Single-Purpose MIT Userscripts (AO3, Wattpad, Royal Road, AI Chat)
 // ---------------------------------------------------------------------------
-const userscriptSrc = join(
-  ROOT,
-  "packages",
-  "ao3-userscript",
-  "ouba-ao3-fullcast-audiobook.user.js",
-);
-const userscriptOut = join(DIST, "ouba-ao3-fullcast-audiobook.user.js");
-copyFileSync(userscriptSrc, userscriptOut);
-console.log("built dist/ouba-ao3-fullcast-audiobook.user.js");
+const userscripts = [
+  ["ao3-userscript", "ouba-ao3-fullcast-audiobook.user.js"],
+  ["wattpad-userscript", "ouba-wattpad-fullcast-audiobook.user.js"],
+  ["royalroad-userscript", "ouba-royalroad-fullcast-audiobook.user.js"],
+  ["ai-chat-exporter-userscript", "ouba-ai-chat-local-exporter.user.js"],
+];
+for (const [pkg, file] of userscripts) {
+  const src = join(ROOT, "packages", pkg, file);
+  const out = join(DIST, file);
+  copyFileSync(src, out);
+  console.log(`built dist/${file}`);
+}
 
 // ---------------------------------------------------------------------------
 // 2. Suite A — Ouba Chat Rescue v2.0.0 (Chrome, Edge, Opera, Firefox)

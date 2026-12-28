@@ -59,6 +59,27 @@ test("Suite C AO3 userscript is unminified, valid GreasyFork/OpenUserJS metadata
   assert.ok(src.split("\n").length > 80, "Userscript must remain unminified for GreasyFork review");
 });
 
+test("Additional Suite C userscripts (Wattpad, Royal Road, AI Chat Exporter) are unminified, valid MIT metadata, and never postMessage to '*'", () => {
+  const specs = [
+    { file: "ouba-wattpad-fullcast-audiobook.user.js", match: "https://www.wattpad.com/*" },
+    { file: "ouba-royalroad-fullcast-audiobook.user.js", match: "https://www.royalroad.com/fiction/*/chapter/*" },
+    { file: "ouba-ai-chat-local-exporter.user.js", match: "https://character.ai/*" },
+  ];
+  for (const s of specs) {
+    const p = join(DIST, s.file);
+    assert.ok(existsSync(p), `Missing built userscript ${s.file}`);
+    const src = readFileSync(p, "utf8");
+    assert.ok(src.includes("// ==UserScript=="));
+    assert.ok(src.includes(s.match), `${s.file} missing @match ${s.match}`);
+    assert.ok(src.includes("@license      MIT"));
+    assert.ok(src.includes("@grant        none"));
+    assert.ok(src.includes(`"${OUBA_HANDOFF_CHANNEL}"`));
+    assert.ok(src.includes(`"${OUBA_CANONICAL_ORIGIN}"`));
+    assert.ok(!src.includes(', "*")'), `${s.file} must never postMessage to '*'`);
+    assert.ok(src.split("\n").length > 80, `${s.file} must remain unminified`);
+  }
+});
+
 test("Suite A (ouba-chat-rescue) and Suite B (ouba-audiobook-reader) archives pass MV3, zero-remote-code, and store checks", async () => {
   const archives = [
     { file: "ouba-chat-rescue-chrome-v2.1.0.zip", suite: "chat", browser: "chrome" },
