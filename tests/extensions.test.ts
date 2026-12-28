@@ -127,6 +127,12 @@ test("Suite A (ouba-chat-rescue) and Suite B (ouba-audiobook-reader) archives pa
       );
     }
 
+    if (item.suite === "chat" && item.browser === "chrome") {
+      const popupHtml = files.get("popup.html") ?? "";
+      assert.ok(!/spicychat|nsfw|\bnfs\b/i.test(desc), "Chrome manifest description must avoid CWS mature-flag keywords");
+      assert.ok(!/spicychat|nsfw|\bnfs\b/i.test(popupHtml), "Chrome popup.html must avoid CWS mature-flag keywords");
+    }
+
     // Zero remote code check across every JS/HTML file in the archive.
     for (const [name, content] of files.entries()) {
       if (/\.(js|html)$/i.test(name)) {

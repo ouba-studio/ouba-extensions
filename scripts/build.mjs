@@ -143,6 +143,18 @@ for (const browser of CHAT_TARGETS) {
   } else {
     manifest.background = { service_worker: "background.js" };
   }
+  if (browser === "chrome") {
+    // Keep Chrome Web Store Slot 1 aligned with its approved format-anchored summary (avoids
+    // Yellow Argon keyword-spam and Grey Nickel mature-brand flags on CWS review).
+    manifest.name = "Ouba Chat Rescue & Export Viewer";
+    manifest.description =
+      "Rescue & export Character.AI (.zip/.json), Tavern V2 (.png/.json), AO3 & Wattpad backups 100% locally. Zero uploads.";
+    const chromePopup = readFileSync(join(dir, "popup.html"), "utf8").replace(
+      /Works locally past logins on[\s\S]*?<\/p>/,
+      "Works locally past logins on story sites (AO3, Wattpad) and AI chat tabs — zero uploads.\n        </p>",
+    );
+    writeFileSync(join(dir, "popup.html"), chromePopup, "utf8");
+  }
   writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
 
   const ext = browser === "firefox" ? "xpi" : "zip";
